@@ -1,35 +1,45 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
+// app/_layout.tsx
+import { useEffect } from 'react';
+import { Stack, router } from 'expo-router';
+import { AuthProvider, useAuth } from '../../context/AuthContext';
+import { View, ActivityIndicator } from 'react-native';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function RootNavigator() {
+  const { user, loading } = useAuth();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    if (loading) return; // wait until Firebase responds
+
+    if (user) {
+      router.replace('/(tabs)');
+    } else {
+      router.replace('/auth/login');
+    }
+  }, [user, loading]);
+
+  // Show spinner while Firebase is checking auth
+  if (loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#F5EBD2', justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#A03C14" />
+      </View>
+    );
+  }
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)"      options={{ headerShown: false }} />
+      <Stack.Screen name="auth/login"  options={{ headerShown: false }} />
+      <Stack.Screen name="auth/signup" options={{ headerShown: false }} />
+      <Stack.Screen name="cafe/[id]"   options={{ headerShown: false }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootNavigator />
+    </AuthProvider>
   );
 }

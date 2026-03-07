@@ -1,98 +1,82 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import MapView, { Marker, Callout } from 'react-native-maps';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
+import { fetchNearbyCafes } from '../../lib/places';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function MapScreen() {
+  const [location, setLocation] = useState<any>(null);
+  const [cafes, setCafes]       = useState<any[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState<string | null>(null);
 
-export default function HomeScreen() {
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') { setError('Location permission denied.'); setLoading(false); return; }
+        const loc     = await Location.getCurrentPositionAsync({});
+        setLocation(loc.coords);
+        const results = await fetchNearbyCafes(loc.coords.latitude, loc.coords.longitude);
+        setCafes(results);
+      } catch (e: any) { setError(e.message); }
+      finally { setLoading(false); }
+    })();
+  }, []);
+
+  if (loading) return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color="#A03C14" />
+      <Text style={styles.loadingText}>Loading map...</Text>
+    </View>
+  );
+
+  if (error) return (
+    <View style={styles.center}>
+      <Text style={styles.errorText}>⚠ {error}</Text>
+    </View>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>☕  CAFE MAP</Text>
+        <Text style={styles.headerSub}>{cafes.length} cafes nearby</Text>
+      </View>
+      <MapView style={styles.map} showsUserLocation showsMyLocationButton
+        initialRegion={{ latitude: location.latitude, longitude: location.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }}>
+        {cafes.map(cafe => (
+          <Marker key={cafe.place_id} pinColor="#A03C14"
+            coordinate={{ latitude: cafe.geometry.location.lat, longitude: cafe.geometry.location.lng }}>
+            <Callout onPress={() => router.push(`/cafe/${cafe.place_id}`)}>
+              <View style={styles.callout}>
+                <Text style={styles.calloutName}>{cafe.name}</Text>
+                <Text style={styles.calloutAddr}>{cafe.vicinity}</Text>
+                <Text style={{ color: cafe.opening_hours?.open_now ? '#326E32' : '#8B3214', fontSize:11, fontWeight:'bold' }}>
+                  {cafe.opening_hours?.open_now ? '● Open' : '● Closed'}
+                </Text>
+                <Text style={styles.calloutTap}>Tap for details →</Text>
+              </View>
+            </Callout>
+          </Marker>
+        ))}
+      </MapView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  container:   { flex:1 },
+  center:      { flex:1, backgroundColor:'#F5EBD2', alignItems:'center', justifyContent:'center' },
+  header:      { backgroundColor:'#28180C', paddingTop:54, paddingBottom:14, paddingHorizontal:16, borderBottomWidth:2, borderBottomColor:'#C88C28' },
+  headerTitle: { fontSize:20, fontWeight:'bold', color:'#FFFCF0', letterSpacing:2 },
+  headerSub:   { fontSize:12, color:'#C88C28', fontStyle:'italic', marginTop:2 },
+  map:         { flex:1 },
+  callout:     { width:200, padding:10 },
+  calloutName: { fontSize:14, fontWeight:'bold', color:'#28180C', marginBottom:3 },
+  calloutAddr: { fontSize:11, color:'#786446', marginBottom:4 },
+  calloutTap:  { fontSize:11, color:'#A03C14', fontStyle:'italic', marginTop:4 },
+  loadingText: { marginTop:12, color:'#786446', fontStyle:'italic' },
+  errorText:   { color:'#A03C14', fontSize:15, textAlign:'center', padding:24 },
 });
