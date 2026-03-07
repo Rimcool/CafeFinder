@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CafeFinder - Mobile Application
 
 ☕ A vintage-styled mobile app for discovering nearby cafes, built with Expo (React Native), Firebase, and Google Places API.
@@ -269,3 +270,6 @@ For support and questions:
 ---
 
 **"Good design, like good coffee, is best experienced slowly."**
+=======
+# CafeFinder
+>>>>>>> 3262c3eb4e3ecc182dde594f0809845cdccc5c7c
