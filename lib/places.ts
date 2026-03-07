@@ -2,7 +2,7 @@
 // Fetches cafe data from Google Places API for CafeFinder app
 
 const KEY = process.env.EXPO_PUBLIC_GOOGLE_PLACES_KEY;
-const BASE = 'https://maps.googleapis.com/ma ps/api/place';
+const BASE = 'https://maps.googleapis.com/maps/api/place';
 
 // Type definitions for Google Places API responses
 export interface Cafe {
